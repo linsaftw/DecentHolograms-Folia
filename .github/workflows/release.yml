@@ -1,8 +1,17 @@
 name: Release
 
 on:
+  push:
+    tags:
+      - 'v*'
   release:
     types: [ published ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and attach (for example v2.10.3-folia.1)'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -12,9 +21,21 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Resolve tag
+        id: tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PUSH_TAG: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          if [ -n "$RELEASE_TAG" ]; then TAG="$RELEASE_TAG";
+          elif [ "${GITHUB_REF_TYPE}" = "tag" ]; then TAG="$PUSH_TAG";
+          else TAG="$INPUT_TAG"; fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.release.tag_name }}
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
 
       - name: Set up JDK
         uses: actions/setup-java@v6.1.0
@@ -32,20 +53,26 @@ jobs:
 
       - name: Verify Tag Matches Project Version
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ steps.tag.outputs.tag }}
         run: |
           VERSION="$(./gradlew -q :plugin:printVersion)"
-          if [ "${TAG#v}" != "$VERSION" ]; then
-            echo "::error::Release tag '$TAG' does not match project version '$VERSION'"
-            exit 1
-          fi
-          echo "Building release $VERSION"
+          # Fork tags such as v2.10.3-folia.1 build the upstream base version 2.10.3-SNAPSHOT.
+          BASE="${VERSION%-SNAPSHOT}"
+          case "${TAG#v}" in
+            "$VERSION"|"$BASE"|"$BASE"-*) ;;
+            *) echo "::error::Release tag '$TAG' does not match project version '$VERSION'"; exit 1 ;;
+          esac
+          echo "Building release $VERSION for $TAG"
 
       - name: Build Release Jar
         run: ./gradlew build -Prelease
 
       - name: Attach Jar to Release
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          TAG: ${{ steps.tag.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "$TAG" plugin/build/libs/DecentHolograms-*.jar --clobber
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --generate-notes --verify-tag
+          fi
+          gh release upload "$TAG" plugin/build/libs/DecentHolograms-*.jar --clobber

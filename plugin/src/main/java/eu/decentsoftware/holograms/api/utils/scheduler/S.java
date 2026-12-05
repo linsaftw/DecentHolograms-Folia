@@ -65,6 +65,22 @@ public final class S {
     }
 
     /**
+     * Runs a task that reads or changes the given player's world state. On region-threaded
+     * platforms the task is handed to the player's region; elsewhere it runs inline, exactly as
+     * before, so the caller's thread does not change on Paper or Spigot.
+     *
+     * @param player   The player whose view is affected.
+     * @param runnable The task.
+     */
+    public static void onViewer(Player player, Runnable runnable) {
+        if (scheduler().isRegionThreaded()) {
+            forPlayer(player, runnable);
+        } else {
+            runnable.run();
+        }
+    }
+
+    /**
      * Runs a task that touches only server-wide state.
      *
      * @param runnable The task.

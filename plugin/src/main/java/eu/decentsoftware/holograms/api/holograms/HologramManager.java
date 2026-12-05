@@ -81,6 +81,11 @@ public class HologramManager extends Ticked {
     }
 
     public void updateVisibility(@NonNull Player player, @NonNull Hologram hologram) {
+        // Reads the player's location, so on Folia it has to run on the player's region thread.
+        S.onViewer(player, () -> updateVisibilityNow(player, hologram));
+    }
+
+    private void updateVisibilityNow(@NonNull Player player, @NonNull Hologram hologram) {
         if (hologram.isDisabled()) {
             return;
         }

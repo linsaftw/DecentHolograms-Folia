@@ -729,7 +729,11 @@ public class Hologram extends UpdatingHologramObject implements ITicked {
     public void updateAll(boolean force) {
         synchronized (visibilityMutex) {
             if (isEnabled() && !hasFlag(EnumFlag.DISABLE_UPDATING)) {
-                getViewerPlayers().forEach(player -> performUpdate(force, player));
+                getViewerPlayers().forEach(player -> S.onViewer(player, () -> {
+                    synchronized (visibilityMutex) {
+                        performUpdate(force, player);
+                    }
+                }));
             }
         }
     }
@@ -758,7 +762,11 @@ public class Hologram extends UpdatingHologramObject implements ITicked {
     public void updateAnimationsAll() {
         synchronized (visibilityMutex) {
             if (isEnabled() && !hasFlag(EnumFlag.DISABLE_ANIMATIONS)) {
-                getViewerPlayers().forEach(this::performUpdateAnimations);
+                getViewerPlayers().forEach(player -> S.onViewer(player, () -> {
+                    synchronized (visibilityMutex) {
+                        performUpdateAnimations(player);
+                    }
+                }));
             }
         }
     }

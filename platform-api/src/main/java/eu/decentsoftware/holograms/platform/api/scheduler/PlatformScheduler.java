@@ -130,4 +130,16 @@ public interface PlatformScheduler {
      */
     @NotNull
     TaskHandle runAsyncTimer(@NotNull Runnable task, long delayTicks, long periodTicks);
+
+    /**
+     * Whether the platform splits the world into regions owned by different threads (Folia). When
+     * {@code true}, code that touches a player or the blocks around them must run through
+     * {@link #runForPlayer}. Platforms with a single main thread return {@code false}, and the
+     * work can stay where it already runs.
+     *
+     * @return {@code true} if region-threaded.
+     */
+    default boolean isRegionThreaded() {
+        return false;
+    }
 }

@@ -105,6 +105,11 @@ public class FoliaPlatformScheduler implements PlatformScheduler {
         }
     }
 
+    @Override
+    public boolean isRegionThreaded() {
+        return true;
+    }
+
     @NotNull
     @Override
     public TaskHandle runGlobal(@NotNull Runnable task) {
