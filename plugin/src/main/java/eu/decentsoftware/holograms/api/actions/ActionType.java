@@ -79,11 +79,12 @@ public abstract class ActionType {
             Validate.notNull(player);
 
             String string = String.join(" ", args);
-            // Two halves, two owners: resolving placeholders reads the player, while a console
-            // command is dispatched globally.
+            // Resolving placeholders and dispatching run on the player's own region thread. Commands
+            // usually act on {player}, and on Folia the global region must not touch entities or
+            // blocks owned by other regions.
             S.forPlayer(player, () -> {
                 String command = PAPI.setPlaceholders(player, string.replace("{player}", player.getName()));
-                S.sync(() -> Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command));
+                Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
             });
             return true;
         }
